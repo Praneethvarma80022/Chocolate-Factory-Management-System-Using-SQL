@@ -17,9 +17,9 @@ logger = logging.getLogger(__name__)
 
 # Database Configuration
 DB_CONFIG = {
-    "host": "localhost",
+    "host": "127.0.0.1",
     "user": "root",
-    "password": "omkar123@",
+    "password": "admin",
     "database": "chocolate_store",
     "autocommit": True
 }
@@ -518,6 +518,33 @@ def confirm_email(user_id):
         if connection and connection.is_connected():
             cursor.close()
             connection.close()
+@app.route('/update_profile', methods=['POST'])
+def update_profile():
+    try:
+        data = request.json
+        email = data.get('email')
+        phone = data.get('phone')
+        address = data.get('address')
+        user_id = 1  # temporary (replace with logged-in user's id later)
+
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            UPDATE users 
+            SET email = %s, phone = %s, address = %s, updated_at = NOW()
+            WHERE id = %s
+        """, (email, phone, address, user_id))
+
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        return jsonify({"success": True, "message": "Profile updated!"})
+    except Exception as e:
+        app.logger.error(f"Error updating profile: {e}")
+        return jsonify({"success": False, "message": "Error updating profile"})
+
 
 # Update order status
 @app.route('/update_order_status', methods=['POST'])
@@ -553,11 +580,9 @@ def update_order_status():
             cursor.close()
             connection.close()
 
-# Run the app
 if __name__ == '__main__':
-    # Test database connection on startup
     if test_db_connection():
         app.run(debug=True, host='0.0.0.0', port=5000)
     else:
-        logger.error("Cannot start application - database connection failed!")
+        logger.error("❌ Cannot start application - database connection failed!")
         exit(1)
